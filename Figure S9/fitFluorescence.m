@@ -20,7 +20,8 @@ function fitFluorescence(wellNames, wellData, durationData, setNames, concentrat
     addParameter(p, 'PlotSetNames', true);                          % Add text labels for the data points
     addParameter(p, 'Weighted', false);                             % Weigh fit by magnitude
     addParameter(p, 'InterpolationDensity', 5);                     % Density of interpolation used in fit
-    
+    addParameter(p, 'SubtractBackground', true);                    % Remove background (concentrationData = 0)
+
     % Parse variable arguments
     parse(p, varargin{:});
     
@@ -30,6 +31,8 @@ function fitFluorescence(wellNames, wellData, durationData, setNames, concentrat
     plotSetNames = p.Results.PlotSetNames;
     interpolationDensity = p.Results.InterpolationDensity;
     weighted = p.Results.Weighted;
+    subtractBackground = p.Results.SubtractBackground;
+
 
     % Convert well data  to numeric matrix
     numericWellData = cell2mat(wellData);
@@ -41,18 +44,16 @@ function fitFluorescence(wellNames, wellData, durationData, setNames, concentrat
     Xfit = []; 
     Yfit = [];
     Wfit = []; % Weights
+    
+    % Get background
+    background = 0;
 
-    % Construct fit data with concentration on the X axis and mean slope as the Y data 
-    figure;
-    hold on;
-    % Loop over all replicate sets
-    for i = 1:size(setNames,1)
-        setName = setNames{i};
     
-        % Get indices of wells in replicate set
-        [~, curveIndices] = ismember(setName, wellNames);
-    
-        maxSlopeIndex = 1;
+    if(subtractBackground)
+        backgroundIndex = find(concentrationData == 0);
+        backgroundSetNames = setNames{backgroundIndex};
+        backgroundSetNames = [backgroundSetNames{:}]; % flatten
+        [~, curveIndices] = ismember(backgroundSetNames, wellNames);
 
         % Get data points to calculate the slope of
         if(useInitialFluorescence)
@@ -63,37 +64,79 @@ function fitFluorescence(wellNames, wellData, durationData, setNames, concentrat
             fluorescence =  mean(numericWellData(:, curveIndices), 1, 'omitNaN');
         end
 
-        % Get the mean of all replicates
-        meanData = mean(fluorescence, 2, 'omitnan');
+        background = mean(fluorescence, 2, 'omitnan');
 
-        % Get the error in fluorescence
-        stdData = std(fluorescence(~isnan(fluorescence)), 0)./sqrt(length(~isnan(fluorescence)));
+        disp("background: " + num2str(background))
+    end
 
-        % Plot datapoint
-        if(plotSetNames)
-            plot(concentrationData(i), fluorescence, '.', 'Color', colors(i, :));
-            text(repmat(concentrationData(i), 1, length(fluorescence)), fluorescence, setNames{i},'Color','W') 
+    % Construct fit data with concentration on the X axis and mean slope as the Y data 
+    figure;
+    hold on;
+    % Loop over all conditions
+    for i = 1:size(setNames,1)
+        conditionSetNames = setNames{i};
+
+        means = zeros(length(conditionSetNames), 1);
+
+        % Loop over each full replicate
+        for j = 1:size(conditionSetNames,2)
+            replicateSetNames = conditionSetNames{j};
+
+            % Get indices of wells in replicate set
+            [~, curveIndices] = ismember(replicateSetNames, wellNames);
+            
+            maxSlopeIndex = 1;
+    
+            % Get data points to calculate the slope of
+            if(useInitialFluorescence)
+                % Select the first datapoint for each replicate
+                fluorescence =  numericWellData(1, curveIndices);      
+            else
+                % select the complete data 
+                fluorescence =  mean(numericWellData(:, curveIndices), 1, 'omitNaN');
+            end
+
+            if(subtractBackground)
+                fluorescence = fluorescence - background;
+            end
+
+            % Calculate the mean of this replicate
+            means(j) = mean(fluorescence, 2, 'omitnan');
+
+            % Plot individual datapoints
+            if(plotSetNames)
+                plot(concentrationData(i), fluorescence, '.', 'Color', colors(i, :));
+                text(repmat(concentrationData(i), 1, length(fluorescence)), fluorescence, replicateSetNames) 
+            end
+
+            % Filter out NaN 
+            fluorescence = fluorescence(~isnan(fluorescence));
+    
+            % Add filtered data to the fit data
+            Xfit = [Xfit repmat(concentrationData(i), 1, length(fluorescence))];
+            Yfit = [Yfit fluorescence];
+    
+            % Weigh by variance
+            Wfit = [Wfit repmat(1/var(fluorescence), 1, length(fluorescence))];
         end
 
-        % Plot errorbars for this data point
-        errorbar(concentrationData(i),meanData,stdData,'vertical','_','Color', colors(i, :), 'LineWidth', 2);
+        % Get the error of the mean of all full replicates
+        meanData = mean(means);
+        seData = std(means(~isnan(means)), 0)./sqrt(length(means(~isnan(means))));
         
-        % Filter out NaN 
-        fluorescence = fluorescence(~isnan(fluorescence));
-
-        % Add filtered data to the fit data
-        Xfit = [Xfit repmat(concentrationData(i), 1, length(fluorescence))];
-        Yfit = [Yfit fluorescence];
-
-        % Weigh by variance
-        Wfit = [Wfit repmat(1/var(fluorescence), 1, length(fluorescence))];
+        % Plot errorbars for this data point
+        errorbar(concentrationData(i),meanData,seData,'vertical','_','Color', colors(i, :), 'LineWidth', 2);
     end
-    
+
     % parse fit data to structure used by fitting function (Output of CFTool) 
     [xData, yData] = prepareCurveData( Xfit, Yfit );
-    
-     % Fittype using Michealis-Menten equation
-    ft = fittype( 'a*x+b', 'independent', 'x', 'dependent', 'y' ); 
+
+    % Linear fit
+    if(subtractBackground)
+        ft = fittype( 'a*x', 'independent', 'x', 'dependent', 'y' ); 
+    else
+        ft = fittype( 'a*x + b', 'independent', 'x', 'dependent', 'y' ); 
+    end
     opts = fitoptions( 'Method', 'linearLeastSquares' );
     
     % If the argument is selected, add weights to fit datastructure

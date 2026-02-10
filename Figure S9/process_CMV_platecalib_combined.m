@@ -60,25 +60,25 @@ wellData = wellData(1:length(durationData),:);
 numericWellData = cell2mat(wellData); % Convert cell array to numeric matrix
 
 setNamesCleaved = {
-    {'B2', 'C2', 'E2', 'F2'};
-    {'B3', 'C3', 'E3', 'F3'};
-    {'B4', 'C4', 'E4', 'F4'};
-    {'B5', 'C5', 'E5', 'F5'};
-    {'B6', 'C6', 'E6', 'F6'};
-    {'B7', 'C7', 'E7', 'F7'};
-    {'B8', 'C8', 'E8', 'F8'};
-    {'B9', 'C9', 'E9', 'F9'};
+    {{'B2', 'C2'}, {'E2', 'F2'}};
+    {{'B3', 'C3'}, { 'E3', 'F3'}};
+    {{'B4', 'C4'}, { 'E4', 'F4'}};
+    {{'B5', 'C5'}, { 'E5', 'F5'}};
+    {{'B6', 'C6'}, { 'E6', 'F6'}};
+    {{'B7', 'C7'}, { 'E7', 'F7'}};
+    {{'B8', 'C8'}, { 'E8', 'F8'}};
+    {{'B9', 'C9'}, { 'E9', 'F9'}};
 };
 
 setNamesUncleaved = {
-    {'B11', 'C11', 'E11', 'F11'};
-    {'B12', 'C12', 'E12', 'F12'};
-    {'B13', 'C13'}; %, 'E13', 'F13'};
-    {'B14', 'C14', 'E14', 'F14'};
-    {'B15', 'C15', 'E15', 'F15'};
-    {'B16', 'C16', 'E16', 'F16'};
-    {'B17', 'C17', 'E17', 'F17'};
-    {'B18', 'C18', 'E18', 'F18'};
+    {{'B11', 'C11'}, { 'E11', 'F11'}};
+    {{'B12', 'C12'}, { 'E12', 'F12'}};
+    {{'B13', 'C13'}}; %, 'E13', 'F13'}};
+    {{'B14', 'C14'}, { 'E14', 'F14'}};
+    {{'B15', 'C15'}, { 'E15', 'F15'}};
+    {{'B16', 'C16'}, { 'E16', 'F16'}};
+    {{'B17', 'C17'}, { 'E17', 'F17'}};
+    {{'B18', 'C18'}, { 'E18', 'F18'}};
 };
 
 %% Combined
@@ -100,7 +100,7 @@ colors = 1./255.*[...
 concentrationData = 1e9*[1000e-9 500e-9 100e-9 50e-9 25e-9 10e-9 5e-9 0];
 
 % Fit fluorescence to the data
-fitFluorescence(wellNames, wellData, durationData, setNamesCleaved, concentrationData, 'StatisticsBoxPosition', 'southeast', 'UseInitialFluorescence', true, 'Colors', colors, 'PlotSetNames', false);
+fitFluorescence(wellNames, wellData, durationData, setNamesCleaved, concentrationData, 'StatisticsBoxPosition', 'southeast', 'UseInitialFluorescence', false, 'Colors', colors, 'PlotSetNames', false);
 
 % Format picture
 title('6CFAM Cleaved Fit');
@@ -120,7 +120,7 @@ set(gcf, 'Renderer', 'painters');
 % Export the plot as a PNG with transparent background
 set(gcf, 'Position', [100, 100, width, height]);  % Set position and size
 
-filename = append('Writing Figures/', '6CFAM Cleaved Fit ' + execTimeLabel);
+filename = append('', '6CFAM Cleaved Fit ' + execTimeLabel);
  % export_fig(filename, '-png', '-transparent', '-r300');
 
 exportgraphics(gcf, filename, 'ContentType', 'Vector');
@@ -128,7 +128,7 @@ exportgraphics(gcf, filename, 'ContentType', 'Vector');
 %% Fit fluorescence
 concentrationData = 1e9*[2000e-9 1000e-9 500e-9 100e-9 50e-9 25e-9 10e-9 0];
 
-fitFluorescence(wellNames, wellData, durationData, setNamesUncleaved, concentrationData, 'StatisticsBoxPosition', 'southeast', 'UseInitialFluorescence', true, 'Colors', colors, 'PlotSetNames', false);
+fitFluorescence(wellNames, wellData, durationData, setNamesUncleaved, concentrationData, 'StatisticsBoxPosition', 'southeast', 'UseInitialFluorescence', false, 'Colors', colors, 'PlotSetNames', false);
 
 title('6CFAM Uncleaved Fit');
 
@@ -147,7 +147,7 @@ set(gcf, 'Renderer', 'painters');
 % Export the plot as a PNG with transparent background
 set(gcf, 'Position', [100, 100, width, height]);  % Set position and size
 
-filename = append('Writing Figures/', '6CFAM Uncleaved Fit  ' + execTimeLabel);
+filename = append('', '6CFAM Uncleaved Fit  ' + execTimeLabel);
  % export_fig(filename, '-png', '-transparent', '-r300');
 
 exportgraphics(gcf, filename, 'ContentType', 'Vector');
