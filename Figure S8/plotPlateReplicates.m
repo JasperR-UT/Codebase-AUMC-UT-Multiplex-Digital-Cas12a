@@ -54,6 +54,7 @@ function plotPlateReplicates(wellNames, wellData, durationData, setNames, vararg
 
         % Get curve data
         setName = setNames{i};
+        setName = [setName{:}]; % flatten replicates
         [~, curveIndices] = ismember(setName, wellNames);
         
         % Plot curves

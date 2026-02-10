@@ -48,46 +48,75 @@ function outData = plotMichaelisMentenGraphpadStyle(wellNames, wellData, duratio
     % Construct and plot fit data with concentration on the X axis and mean slope as the Y data 
     figure;
     hold on;
+    % Loop over all conditions
     for i = 1:size(setNames,1)
-         setName = setNames{i};
-        
-        % Get indices of wells in replicate set
-        [~, curveIndices] = ismember(setName, wellNames);
+        conditionSetNames = setNames{i};
+
+        means = zeros(length(conditionSetNames), 1);
+
+        % Loop over each full replicate
+        for j = 1:size(conditionSetNames,2)
+            replicateSetNames = conditionSetNames{j};
+
+            % Get indices of wells in replicate set
+            [~, curveIndices] = ismember(replicateSetNames, wellNames);
+            
+            maxSlopeIndex = 1;
     
-        % prepare the slope 
-        maxSlopeIndex = 1;
+            % Get data points to calculate the slope of
+            if(useInitialSlope)
+                % Use only slope of initial 
+                
+                % Get numeric curve data
+                curveData = numericWellData(1:windowSize, curveIndices);
+                
+                % Convert time to minutes
+                timeData = seconds(durationData(1:windowSize) - durationData(1));
+    
+                % Get slope at the start of each curve
+                slopeData = arrayfun(@(col) polyfit(timeData, curveData(:, col), 1), ...
+                    1:size(curveData, 2), 'UniformOutput', false);
+                maxSlope = cellfun(@(p) p(1), slopeData);            
+            else
+                % Get numeric curve data
+                curveData = numericWellData(:, curveIndices);   
+    
+                % Find the maximum slope using a moving mean
+                slopeData = diff(curveData)./seconds(diff(durationData))';
+                slopeDataSmooth = movmean(slopeData,windowSize,'Endpoints','discard'); % N-point running average
+                [maxSlope, maxSlopeIndex] = max(slopeDataSmooth);
+            end
 
-        % Get data points to calculate the slope of
-        if(useInitialSlope)
-            % Use only slope of initial 
-            
-            % Get numeric curve data
-            curveData = numericWellData(1:windowSize, curveIndices);
-            
-            % Convert time to minutes
-            timeData = seconds(durationData(1:windowSize) - durationData(1));
+            % Convert fluorescence slope to concentration slope if conversion parameters provided
+            maxSlope = 1/Kdcl * maxSlope;
 
-            % Get slope at the start of each curve
-            slopeData = arrayfun(@(col) polyfit(timeData, curveData(:, col), 1), ...
-                1:size(curveData, 2), 'UniformOutput', false);
-            maxSlope = cellfun(@(p) p(1), slopeData);            
-        else
-            % Get numeric curve data
-            curveData = numericWellData(:, curveIndices);   
+            % Calculate the mean of this replicate
+            means(j) = mean(maxSlope, 2, 'omitnan');
 
-            % Find the maximum slope using a moving mean
-            slopeData = diff(curveData)./seconds(diff(durationData))';
-            slopeDataSmooth = movmean(slopeData,windowSize,'Endpoints','discard'); % N-point running average
-            [maxSlope, maxSlopeIndex] = max(slopeDataSmooth);
+            % Plot individual datapoints
+            if(plotSetNames)
+                plot(concentrationData(i), maxSlope, '.', 'Color', colors(i, :));
+                text(repmat(concentrationData(i), 1, length(maxSlope)), maxSlope, replicateSetNames) 
+            end
+
+            % Filter out NaN 
+            maxSlope = maxSlope(~isnan(maxSlope));
+    
+            % Add data to fit data
+            Xfit = [Xfit repmat(concentrationData(i), 1, length(maxSlope))];
+            Yfit = [Yfit maxSlope];
+    
+            % Weigh by variance, optionally used later
+            Wfit = [Wfit repmat(1/var(maxSlope), 1, length(maxSlope))];
         end
-        
-        % Convert fluorescence slope to concentration slope if conversion parameters provided
-        maxSlope = 1/Kdcl * maxSlope;
-        meanData = mean(maxSlope);
 
-        % Display the spread around the mean
-        neg = std(maxSlope)/sqrt(length(maxSlope));
-        pos = std(maxSlope)/sqrt(length(maxSlope));
+        meanData = mean(means);
+        
+        % Get the error of the mean of all full replicates
+        seData = std(means(~isnan(means)), 0)./sqrt(length(means(~isnan(means))));
+        
+        % Plot errorbars for this data point
+        errorbar(concentrationData(i),meanData,seData,'vertical','_','Color', colors(i, :), 'LineWidth', 2);
 
         % Add the slope time and index  to the output data
         slopeTimes(i) = mean(durationData(maxSlopeIndex + ceil(windowSize/2)));
@@ -98,21 +127,6 @@ function outData = plotMichaelisMentenGraphpadStyle(wellNames, wellData, duratio
         slopeFluorescences(i) = mean(numericWellData(slopeIndex, curveIndices));
 
         slopes(i) = meanData;
-    
-        % Plot datapoint with errorbars
-        if(plotSetNames)
-            % Optionally plot a marker with the well name 
-            plot(concentrationData(i), maxSlope, '.', 'Color', colors(i, :), 'MarkerEdgeColor', colors(i, :), 'MarkerFaceColor', colors(i, :));
-            text(repmat(concentrationData(i), 1, length(maxSlope)), maxSlope, setNames{i},'Color',colors(i, :)) 
-        end
-        errorbar(concentrationData(i),meanData,pos,neg,'vertical','_','Color', colors(i, :), 'LineWidth', 2)
-    
-        % Add data to fit data
-        Xfit = [Xfit repmat(concentrationData(i), 1, length(maxSlope))];
-        Yfit = [Yfit maxSlope];
-
-        % Weigh by variance, optionally used later
-        Wfit = [Wfit repmat(1/var(maxSlope), 1, length(maxSlope))];
     end
 
     % Write output data

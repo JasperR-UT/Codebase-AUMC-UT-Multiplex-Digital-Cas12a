@@ -25,19 +25,19 @@ wellData = wellData(1:length(durationData),:);
 numericWellData = cell2mat(wellData);
 
 % Visualise plate data
-yMax = max(numericWellData, [], 'all');
-plotPlateData(wellNames, wellData, durationData, 'yMax', yMax./2);
+% yMax = max(numericWellData, [], 'all');
+% plotPlateData(wellNames, wellData, durationData, 'yMax', yMax./2);
 
 %Define groups of condition replicates
 setNames = {
-    {'B2', 'C2', 'D2', 'F2', 'G2', 'H2'};
-    {'B3', 'C3', 'D3', 'F3', 'G3', 'H3'};
-    {'B4', 'C4', 'D4', 'F4', 'G4', 'H4'};
-    {'B5', 'C5', 'D5', 'F5', 'G5', 'H5'};
-    {'B6', 'C6', 'D6', 'F6'}; % recorded pipetting error: 'G6' into 'H6' 
-    {'B7', 'C7', 'D7', 'F7', 'G7', 'H7'};
-    {'B8', 'C8', 'D8', 'F8', 'G8', 'H8'};
-    {'B9', 'C9', 'D9', 'F9', 'G9', 'H9'};
+    {{'B2', 'C2', 'D2'}, {'F2', 'G2', 'H2'}};
+    {{'B3', 'C3', 'D3'}, {'F3', 'G3', 'H3'}};
+    {{'B4', 'C4', 'D4'}, {'F4', 'G4', 'H4'}};
+    {{'B5', 'C5', 'D5'}, {'F5', 'G5', 'H5'}};
+    {{'B6', 'C6', 'D6'}, {'F6'}}; % recorded pipetting error: 'G6' into 'H6' 
+    {{'B7', 'C7', 'D7'}, {'F7', 'G7', 'H7'}};
+    {{'B8', 'C8', 'D8'}, {'F8', 'G8', 'H8'}};
+    {{'B9', 'C9', 'D9'}, {'F9', 'G9', 'H9'}};
 };
 
 % Define colours (Similar to GraphPad colours)
@@ -60,8 +60,8 @@ concentrationData = 1e9*[2000e-9 1000e-9 500e-9 100e-9 50e-9 25e-9 10e-9 0];
 % Plot the underlying curves for the michaelis menten curve from which the slopes are determined
 for i = 1:length(setNames)
     % Based on AFU to Ccl Conversion parameters from characterisation
-    Fucl = concentrationData(i)*854;
-    Kdcl = 41552-854;
+    Fucl = concentrationData(i)*846 + 13558;
+    Kdcl = 41269-846;
 
     % Plot the curve
     dashLast = i == length(setNames);
@@ -86,7 +86,7 @@ formatPlotGraphpad()
 %% Michaelis menten curve
 
 % AFU to Ccl conversion parameters from characterisation
-Kdcl = 41552-854;
+Kdcl = 41269-846;
 
 % Similar to GraphPad colours
 colors = 1./255.*[...
@@ -107,7 +107,7 @@ wellData = cellfun(@(x) x./0.5, wellData, 'UniformOutput',false);
 outData = plotMichaelisMentenGraphpadStyle(wellNames, wellData, durationData, setNames, concentrationData, 'Kdcl', Kdcl, 'WindowSize', 5, 'StatisticsBoxPosition', 'southeast', 'UseInitialSlope', false, 'Colors', colors, 'Weighted', false, 'plotSetNames', false);
 
 % AFU to Ccl conversion parameters from characterisation
-Fucl = concentrationData.*854; % 100 nm reporter (??)
+Fucl = concentrationData.*854 + 13558;
 Kdcl = 41552-854;
 
 % Compensate for 0.5 nM CRISPR concentration
@@ -137,7 +137,7 @@ set(gcf, 'Renderer', 'painters');
 % Export the plot as a PNG with transparent background
 set(gcf, 'Position', [100, 100, width, height]);  % Set position and size
 
-filename = append('Writing Figures/', 'Michaelis Menten optimised ' + execTimeLabel);
+filename = append('', 'Michaelis Menten optimised ' + execTimeLabel);
  
 exportgraphics(gcf, filename, 'ContentType', 'Vector');
 
@@ -153,6 +153,6 @@ set(gcf, 'Renderer', 'painters');
 % Export the plot as a PNG with transparent background
 set(gcf, 'Position', [100, 100, width, height]);  % Set position and size
 
-filename = append('Writing Figures/', 'Michaelis Menten Curves' + execTimeLabel);
+filename = append('', 'Michaelis Menten Curves' + execTimeLabel);
  
 exportgraphics(gcf, filename, 'ContentType', 'Vector');
