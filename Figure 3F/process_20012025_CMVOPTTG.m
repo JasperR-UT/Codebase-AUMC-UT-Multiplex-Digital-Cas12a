@@ -48,8 +48,8 @@ markers = {'o', 'square', '^', 'v', 'diamond', 'o', 'square','^'};
 figure;
 
 % AFU to Ccl Conversion parameters from characterisation
-Fucl = 150*854;
-Kdcl = 41552-854;
+Fucl = 150*846 + 13558;
+Kdcl = 41269-846;
 
 % Plot conditions with their replicates
 plotPlateReplicates(wellNames, wellData, durationData, setNames, 'Fucl', Fucl, 'Kdcl', Kdcl, 'Colors', colors, 'DashLast', true, 'MinMax', true); 
@@ -81,6 +81,6 @@ set(gcf, 'Renderer', 'painters');
 % Export the plot as a PNG with transparent background
 set(gcf, 'Position', [100, 100, width, height]);  % Set position and size
 
-filename = append('Figures/', 'Assay response optimised ' + execTimeLabel);
+filename = append('', 'Assay response optimised ' + execTimeLabel);
  
 exportgraphics(gcf, filename, 'ContentType', 'Vector');

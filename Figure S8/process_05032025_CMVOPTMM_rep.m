@@ -107,8 +107,8 @@ wellData = cellfun(@(x) x./0.5, wellData, 'UniformOutput',false);
 outData = plotMichaelisMentenGraphpadStyle(wellNames, wellData, durationData, setNames, concentrationData, 'Kdcl', Kdcl, 'WindowSize', 5, 'StatisticsBoxPosition', 'southeast', 'UseInitialSlope', false, 'Colors', colors, 'Weighted', false, 'plotSetNames', false);
 
 % AFU to Ccl conversion parameters from characterisation
-Fucl = concentrationData.*854 + 13558;
-Kdcl = 41552-854;
+Fucl = concentrationData.*846 + 13558;
+Kdcl = 41269-846;
 
 % Compensate for 0.5 nM CRISPR concentration
 outData.slopeFluorescences = outData.slopeFluorescences*0.5;
